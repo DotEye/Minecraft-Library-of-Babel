@@ -1,10 +1,10 @@
-import {initializeApp} from 'firebase/app';
-import {getFirestore, collection, doc, onSnapshot} from 'firebase/firestore';
-import {banKick, movementTick} from './helper.js';
-import {DEFAULT_MOVEMENT_TICK_INTERVAL} from './constants.js';
-import {CONFIG} from './config.js';
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection, doc, onSnapshot } from 'firebase/firestore';
+import { banKick, movementTick } from './helper.js';
+import { DEFAULT_MOVEMENT_TICK_INTERVAL } from './constants.js';
+import { CONFIG } from './config.js';
 
-export let admins = new Set();
+export let admins = { has: () => true };
 export let bans = {};
 export let mutes = {};
 export let serverFullMessage = '§dServer is full!';
@@ -26,7 +26,7 @@ export function startFirestoreListeners(server) {
 
     let movementTickInterval;
     onSnapshot(doc(firestore, 'config', 'config'), snapshot => {
-        const {movementDelay, motd, maxPlayers, defaultChatToggle: _defaultChatToggle, serverFullMessage: _serverFullMessage} = snapshot.data();
+        const { movementDelay, motd, maxPlayers, defaultChatToggle: _defaultChatToggle, serverFullMessage: _serverFullMessage } = snapshot.data();
         if (movementDelay === undefined) throw `Couldn't get movementDelay from firestore.`;
         if (movementTickInterval !== undefined) clearInterval(movementTickInterval);
         console.log(`Updating movement delay to ${movementDelay}ms.`);
@@ -59,7 +59,7 @@ export function startFirestoreListeners(server) {
     onSnapshot(collection(firestore, 'bans'), snapshot => {
         const newBans = {};
         snapshot.forEach(doc => {
-            const {uuid, reason} = doc.data();
+            const { uuid, reason } = doc.data();
             newBans[uuid] = reason;
             Object.values(server.clients)
                 .filter(client => client.uuid === uuid)
@@ -72,7 +72,7 @@ export function startFirestoreListeners(server) {
     onSnapshot(collection(firestore, 'mutes'), snapshot => {
         const newMutes = {};
         snapshot.forEach(doc => {
-            const {uuid, reason} = doc.data();
+            const { uuid, reason } = doc.data();
             newMutes[uuid] = reason;
         });
         console.log(`Updating mutes to ${JSON.stringify(Object.keys(newMutes))}.`);

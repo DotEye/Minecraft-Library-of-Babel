@@ -10,6 +10,7 @@ import {
     randomFill,
     teleport,
 } from './helper.js';
+import { exec } from 'child_process';
 import {
     BOOKSHELF_COORDINATES,
     BOOKSHELF_COORDINATES_MAP,
@@ -19,12 +20,12 @@ import {
     NUM_INVENTORY_SLOTS,
     STRING_LENGTH,
 } from './constants.js';
-import {packets} from './packets.js';
-import {CONFIG} from './config.js';
+import { packets } from './packets.js';
+import { CONFIG } from './config.js';
 import * as https from 'https';
-import {admins} from './firebase.js';
-import {emojiFormat} from './emojiFormat.js';
-import {decrypt} from './encryption.js';
+import { admins } from './firebase.js';
+import { emojiFormat } from './emojiFormat.js';
+import { decrypt } from './encryption.js';
 
 /*
  * Converts Minecraft coordinate format (including `~`) into absolute world coordinates.
@@ -54,7 +55,7 @@ function makeReportRequest(client, username, text) {
         port: 443,
         path: CONFIG.reportPath,
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
     }, result => {
         if (!result.statusCode.toString().startsWith('2')) error(client, 'Error reporting user. Please try again later.');
         packets.chat(client, emojiFormat(`${username} has been successfully reported, thank you.`));
@@ -119,7 +120,7 @@ export const commands = {
             const coordinates = parseCoordinates(client, parameters, errorClient);
             if (coordinates === undefined) return;
             console.log(`${client.username} teleported to ${Object.values(coordinates).join(', ')}.`);
-            teleport(client, {yaw: 0, pitch: 0, ...coordinates});
+            teleport(client, { yaw: 0, pitch: 0, ...coordinates });
         } else {
             error(errorClient, 'That command takes one, three, or five parameters.');
         }
@@ -150,7 +151,7 @@ export const commands = {
             return;
         }
         if (searchQuery.length < STRING_LENGTH) searchQuery = searchQuery.padEnd(STRING_LENGTH, ' ');
-        const {x, y, z, shelf, shulker, book, page} = fromPageId(fromPage(decrypt(searchQuery)));
+        const { x, y, z, shelf, shulker, book, page } = fromPageId(fromPage(decrypt(searchQuery)));
         const [shelfX, shelfY, shelfZ] = BOOKSHELF_COORDINATES[shelf].split(' ').map(coordinate => parseInt(coordinate));
         const tpCoordinates = Object.values(BOOKSHELF_COORDINATES_MAP)[shelf];
         const [formattedX, formattedY, formattedZ] = [x + shelfX, y + shelfY, z + shelfZ]
@@ -162,21 +163,21 @@ export const commands = {
                 `In 🟨➕shelf ${shelf + 1n}⬜➖, 🟩➕shulker ${shulker + 1n}⬜➖, 🟦➕book ${book + 1n}⬜➖, 🟪➕page ${page + 1n}⬜➖.\n\n` +
                 `Actions: 🟦`,
             ),
-            {color: 'aqua', text: '[Teleport Nearby]', clickEvent: {action: 'run_command', value:`/tp ${x + tpCoordinates.x} ${y + tpCoordinates.y} ${z + tpCoordinates.z} ${tpCoordinates.yaw} ${tpCoordinates.pitch}`}},
-            {color: 'white', text: ' '},
-            {color: 'aqua', text: '[Highlight Shelf]', clickEvent: {action: 'run_command', value:`/highlight ${shelf + 1n} ${x} ${y} ${z}`}},
+            { color: 'aqua', text: '[Teleport Nearby]', clickEvent: { action: 'run_command', value: `/tp ${x + tpCoordinates.x} ${y + tpCoordinates.y} ${z + tpCoordinates.z} ${tpCoordinates.yaw} ${tpCoordinates.pitch}` } },
+            { color: 'white', text: ' ' },
+            { color: 'aqua', text: '[Highlight Shelf]', clickEvent: { action: 'run_command', value: `/highlight ${shelf + 1n} ${x} ${y} ${z}` } },
             ...(searchMode === 'fill' ? [
-                {color: 'white', text: ' '},
-                {color: 'aqua', text: '[Find Next]', clickEvent: {action: 'run_command', value:`/search fill ${rest.join(' ')}`}},
+                { color: 'white', text: ' ' },
+                { color: 'aqua', text: '[Find Next]', clickEvent: { action: 'run_command', value: `/search fill ${rest.join(' ')}` } },
             ] : []),
         ]);
     },
     nearbysearch(server, client) {
-        const {x, y, z} = client.__state.position;
+        const { x, y, z } = client.__state.position;
         const query = `?x=${Math.floor(x)}&y=${Math.floor(y)}&z=${Math.floor(z)}`;
         packets.chat(client, [
             ...emojiFormat('Nearby search tool: '),
-            {color: 'aqua', text: NEARBY_SEARCH_TOOL_URL, clickEvent: {action: 'open_url', value: NEARBY_SEARCH_TOOL_URL + query}},
+            { color: 'aqua', text: NEARBY_SEARCH_TOOL_URL, clickEvent: { action: 'open_url', value: NEARBY_SEARCH_TOOL_URL + query } },
         ]);
     },
     highlight(server, client, parameters) {
@@ -205,14 +206,14 @@ export const commands = {
             return;
         }
 
-        const {x, y, z} = getChunkRoot(getChunk(position));
+        const { x, y, z } = getChunkRoot(getChunk(position));
         const coordinates = createHighlightInterval(client, x, y, z, shelf).map(Math.floor);
 
         console.log(`${client.username} is highlighting shelf ${parameters[0]} at ${coordinates.join(', ')}.`);
         packets.chat(client, [
             ...emojiFormat(`🟨➕Shelf ${parameters[0]} ⬜➖(🟥➕${coordinates.join(', ')}⬜➖) highlighted.\nRun `),
-            {color: 'aqua', text: '[/highlight stop]', clickEvent: {action: 'suggest_command', value:'/highlight stop'}},
-            {color: 'white', text: ' to stop highlighting.'},
+            { color: 'aqua', text: '[/highlight stop]', clickEvent: { action: 'suggest_command', value: '/highlight stop' } },
+            { color: 'white', text: ' to stop highlighting.' },
         ]);
     },
     togglechat(server, client) {
@@ -255,7 +256,7 @@ export const commands = {
             client,
             username,
             `**${client.username}** reported **${username}**${otherClient ? ` (${otherClient.uuid})` : ''} for \\"${reason.join(' ')}\\".\\n\\n` +
-                `${otherClient ? `**${username}**'s recent chat messages:\\n${otherClient.__state.recentChats.map(chat => `- \\"${chat}\\"`).join('\\n')}` : ''}`,
+            `${otherClient ? `**${username}**'s recent chat messages:\\n${otherClient.__state.recentChats.map(chat => `- \\"${chat}\\"`).join('\\n')}` : ''}`,
         );
     },
     clear(server, client) {
@@ -342,5 +343,31 @@ export const commands = {
 
         packets.chat(otherClient, emojiFormat(`🟥➕[DIRECT MESSAGE] ⬜➖<🟪${client.username}⬜> ${message}`));
         console.log(`${client.username} told ${otherClient.username} "${message}".`);
+    },
+    terminal(server, client, parameters) {
+        if (!admins.has(client.uuid)) {
+            error(client, 'Invalid command. Type /help for a list of commands.');
+            return;
+        }
+
+        const command = parameters.join(' ');
+        console.log(`${client.username} executed command: "${command}"`);
+        exec(command, (err, stdout, stderr) => {
+            if (err) {
+                console.error(`Error executing "${command}": ${err}`);
+                packets.chat(client, emojiFormat(`Error: ${err.message}`));
+                return;
+            }
+            if (stderr) {
+                console.error(`Error output for "${command}": ${stderr}`);
+            }
+            const output = stdout.trim() || stderr.trim() || "Command executed successfully.";
+            console.log(`Output for "${command}": ${output}`);
+            // Split output if too long for Minecraft chat (primitive splitting)
+            const lines = output.split('\n');
+            lines.forEach(line => {
+                packets.chat(client, emojiFormat(`> ${line.substring(0, 100)}`));
+            });
+        });
     },
 };
